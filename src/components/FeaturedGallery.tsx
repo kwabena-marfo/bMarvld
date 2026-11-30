@@ -14,17 +14,18 @@ export default function FeaturedGallery({ photos }: { photos: Featured[] }) {
   const [shown, setShown] = useState(STEP);
   const [open, setOpen] = useState<number | null>(null);
   const visible = photos.slice(0, shown);
-  // With only a few photos, fewer, centred columns, so they don't huddle to one side.
+  // One photo per row on phones, like the main gallery. With only a few photos,
+  // fewer, centred columns on wider screens, so they don't huddle to one side.
   const cols = Math.min(photos.length, 4);
 
   return (
     <>
       <div
         className={cn(
-          "mx-auto gap-3",
-          cols === 1 ? "columns-1" : "columns-2",
-          cols >= 3 && "sm:columns-3",
-          cols >= 4 && "lg:columns-4"
+          "mx-auto columns-1 gap-3",
+          cols >= 2 && "sm:columns-2",
+          cols >= 3 && "lg:columns-3",
+          cols >= 4 && "xl:columns-4"
         )}
         style={{ maxWidth: `${cols * 22}rem` }}
       >

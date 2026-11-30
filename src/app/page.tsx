@@ -101,6 +101,11 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Edits clients chose to share, ahead of the portfolio; the section only appears once there are some. */}
+        <Suspense fallback={null}>
+          <ClientFavourites />
+        </Suspense>
+
         {/* Work */}
         <section id="work" className="relative isolate mx-auto max-w-384 scroll-mt-16 px-4 py-24 sm:px-6 lg:px-10">
           {/* The full logo as a faint watermark behind the heading. */}
@@ -112,11 +117,6 @@ export default function Home() {
             <GallerySection />
           </Suspense>
         </section>
-
-        {/* Edits clients chose to share; the section only appears once there are some. */}
-        <Suspense fallback={null}>
-          <ClientFavourites />
-        </Suspense>
 
         {/* About */}
         <section id="about" className="relative isolate scroll-mt-16 overflow-hidden bg-cream text-ink">

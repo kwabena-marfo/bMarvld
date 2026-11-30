@@ -42,6 +42,9 @@ async function Photos({ params }: Pick<PageProps<"/photos/[token]">, "params">) 
         featured={gallery.featured}
         maxFeatured={gallery.maxFeatured}
       />
+      <p className="mt-16 text-center font-display text-xl text-cream sm:text-2xl">
+        Thank you for choosing B.MARVLD and we hope you were marveled <span aria-hidden>😉</span>
+      </p>
     </>
   );
 }

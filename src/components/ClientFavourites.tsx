@@ -16,7 +16,7 @@ export default async function ClientFavourites() {
   return (
     <section
       id="favourites"
-      className="mx-auto max-w-384 scroll-mt-16 border-t border-cream/10 px-4 py-24 sm:px-6 lg:px-10"
+      className="mx-auto max-w-384 scroll-mt-16 border-b border-cream/10 px-4 py-24 sm:px-6 lg:px-10"
     >
       <SectionHeading eyebrow="Loved by our clients" title="Client favourites" />
       <p className="mx-auto -mt-6 mb-12 max-w-md text-center text-sm text-cream-dim">
