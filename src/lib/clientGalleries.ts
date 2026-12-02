@@ -41,6 +41,7 @@ type GalleryDoc = ClientGalleryInput & {
   reminderSentAt?: Date; // "your photos are deleted tomorrow", sent once per deadline
   clearedAt?: Date; // the delivery link closed and the photos were deleted from Cloudinary
   clearedPicks?: string[]; // file names the client had picked, kept as a record after clearing
+  proofsClearedAt?: Date; // the admin deleted the proofs (after editing) and closed the proof link
   createdAt: Date;
   updatedAt: Date;
 };
@@ -152,6 +153,7 @@ export async function getGalleryForAdmin(id: string, baseUrl: string) {
     featured: g.featured ?? [],
     clearedAt: g.clearedAt,
     clearedPicks: g.clearedPicks ?? [],
+    proofsClearedAt: g.proofsClearedAt,
   };
 }
 
@@ -258,6 +260,37 @@ export async function reopenSelection(id: string) {
   if (!_id) return false;
   const res = await (await galleries()).updateOne({ _id }, { $unset: { submittedAt: "" }, $set: { updatedAt: new Date() } });
   return res.matchedCount === 1;
+}
+
+/**
+ * Once the picks are edited: deletes every proof from Cloudinary and closes the
+ * proof link. The names of the photos the client picked are kept as a record;
+ * the edits and the delivery link aren't touched.
+ */
+export async function clearProofs(id: string) {
+  const _id = oid(id);
+  if (!_id) return false;
+  const collection = await galleries();
+  const g = await collection.findOne({ _id });
+  if (!g) return false;
+  await deletePrivateFolder(folderFor(id, "proofs"));
+  const selected = new Set(g.selected);
+  const picks = [...g.proofs].sort(byName).filter((p) => selected.has(p.id)).map((p) => p.name);
+  await collection.updateOne(
+    { _id },
+    {
+      $set: {
+        proofs: [],
+        selected: [],
+        // Cleared twice (new proofs uploaded after the first time): keep the earlier record.
+        clearedPicks: picks.length ? picks : (g.clearedPicks ?? []),
+        proofsClearedAt: new Date(),
+        updatedAt: new Date(),
+      },
+      $unset: { proofLink: "" },
+    }
+  );
+  return true;
 }
 
 // ------------------------------------------------------------ client side ----
@@ -459,7 +492,10 @@ export async function clearExpiredGalleries(now = new Date()) {
       {
         $set: {
           clearedAt: new Date(),
-          clearedPicks: [...g.proofs].sort(byName).filter((p) => selected.has(p.id)).map((p) => p.name),
+          // Kept from earlier if the admin already deleted the proofs by hand.
+          clearedPicks: g.proofs.some((p) => selected.has(p.id))
+            ? [...g.proofs].sort(byName).filter((p) => selected.has(p.id)).map((p) => p.name)
+            : (g.clearedPicks ?? []),
           proofs: [],
           finals: [],
           selected: [],

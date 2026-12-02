@@ -26,6 +26,7 @@ import {
   removePhoto as removeClientPhoto,
   removePhotos as removeClientPhotos,
   reopenSelection,
+  clearProofs,
   setFinalFeatured,
   setProofSelected,
   unmarkFeatured,
@@ -522,6 +523,12 @@ admin.post("/clients/:id/share/:link", async (c) => {
     );
   }
   return c.json({ url, expiresAt });
+});
+
+// After editing: delete the proofs and close the proof link.
+admin.post("/clients/:id/proofs/clear", async (c) => {
+  if (!(await clearProofs(c.req.param("id")))) return c.json({ error: "Gallery not found" }, 404);
+  return c.json({ ok: true });
 });
 
 admin.post("/clients/:id/reopen", async (c) => {

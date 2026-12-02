@@ -53,6 +53,7 @@ type Gallery = {
   featured: string[]; // edits the client starred for the site
   clearedAt?: string; // the delivery link closed and the photos were deleted
   clearedPicks: string[];
+  proofsClearedAt?: string; // the proofs were deleted after editing and the proof link closed
 };
 
 
@@ -98,8 +99,22 @@ export default function ClientGalleryAdmin() {
     }
   }
 
+  async function clearProofs() {
+    try {
+      await sendJson(`/api/admin/clients/${id}/proofs/clear`);
+      toast.success("Proofs deleted and the proof link closed");
+      load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not delete the proofs");
+    }
+  }
+
+  // Once the proofs are deleted, the picks live on as a list of names.
+  const proofsCleared = !!gallery.proofsClearedAt && !gallery.proofs.length;
+  const pickedFiles = proofsCleared ? gallery.clearedPicks : picked.map((p) => p.name);
+
   // Numbered for the editor, keeping each file's own name and extension: "1.IMG_3500.JPG", "2.Felicia-0040.jpg", …
-  const pickedList = picked.map((p, i) => `${i + 1}.${p.name}`);
+  const pickedList = pickedFiles.map((name, i) => `${i + 1}.${name}`);
   const pickedNames = pickedList.join("\n");
 
   function copy(text: string, done: string) {
@@ -109,7 +124,7 @@ export default function ClientGalleryAdmin() {
       .catch(() => toast.error("Couldn't copy. Select the text instead"));
   }
 
-  const copyNames = () => copy(pickedNames, `${picked.length} file names copied`);
+  const copyNames = () => copy(pickedNames, `${pickedFiles.length} file names copied`);
 
   return (
     <>
@@ -178,6 +193,12 @@ export default function ClientGalleryAdmin() {
 
       <Step n={1} title="Proofs" hint="Upload the shoot at full size (up to 10 MB a photo). The client only ever sees smaller, watermarked copies.">
         <Uploader galleryId={id} kind="proofs" label="Upload proofs" onDone={load} />
+        {proofsCleared && !gallery.clearedAt && (
+          <p className="mt-6 text-sm text-cream-dim">
+            Proofs deleted on {formatDate(new Date(gallery.proofsClearedAt!))} and the proof link closed. The file
+            names the client picked are kept below.
+          </p>
+        )}
         {gallery.proofs.length > 0 && (
           <div className="mt-6 mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-cream-dim">
             <span>
@@ -213,12 +234,14 @@ export default function ClientGalleryAdmin() {
         {gallery.submittedAt ? (
           <div className="mb-6 border border-gold/40 bg-gold/5 p-4 text-sm">
             <p>
-              <span className="text-gold">●</span> {gallery.clientName} sent {picked.length} photos on{" "}
-              {formatDate(new Date(gallery.submittedAt))}. Their selection is locked.
+              <span className="text-gold">●</span> {gallery.clientName} sent {pickedFiles.length} photos on{" "}
+              {formatDate(new Date(gallery.submittedAt))}.{proofsCleared ? "" : " Their selection is locked."}
             </p>
-            <Button variant="outline" size="sm" className="mt-3" onClick={reopen}>
-              Let them change it
-            </Button>
+            {!proofsCleared && (
+              <Button variant="outline" size="sm" className="mt-3" onClick={reopen}>
+                Let them change it
+              </Button>
+            )}
           </div>
         ) : null}
         <ShareLink
@@ -230,22 +253,26 @@ export default function ClientGalleryAdmin() {
           disabledHint="Upload the proofs first."
           onShared={load}
         />
-        {picked.length > 0 && (
+        {pickedFiles.length > 0 && (
           <div className="mt-8">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs tracking-[0.2em] text-cream-dim uppercase">Files to edit ({picked.length})</p>
+              <p className="text-xs tracking-[0.2em] text-cream-dim uppercase">Files to edit ({pickedFiles.length})</p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" onClick={copyNames}>
                   <CopyIcon /> Copy file names
                 </Button>
                 {/* A plain link: the API redirects to a zip Cloudinary builds, which downloads directly. */}
-                <a href={`/api/admin/clients/${id}/picks/zip`} className={buttonVariants({ size: "sm" })}>
-                  <DownloadIcon /> Download picks
-                </a>
+                {!proofsCleared && (
+                  <a href={`/api/admin/clients/${id}/picks/zip`} className={buttonVariants({ size: "sm" })}>
+                    <DownloadIcon /> Download picks
+                  </a>
+                )}
               </div>
             </div>
             <p className="mb-3 text-xs text-cream-dim">
-              The download is full size, with no watermark, and keeps your file names.
+              {proofsCleared
+                ? "The proofs have been deleted, so only the names are left."
+                : "The download is full size, with no watermark, and keeps your file names."}
             </p>
             {/* One row per file: drag to select any lines, or copy a single name with its button. */}
             <ol className="max-h-72 overflow-auto border border-cream/10 bg-ink-soft py-2 font-mono text-xs text-cream-dim">
@@ -289,6 +316,39 @@ export default function ClientGalleryAdmin() {
             onRemoved={load}
           />
         </div>
+
+        {/* Done editing: the proofs aren't needed any more. */}
+        {gallery.submittedAt && gallery.proofs.length > 0 && (
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border border-cream/15 p-4 text-sm">
+            <p className="text-cream-dim">
+              Finished editing? Delete the {gallery.proofs.length} proofs and close the proof link.
+            </p>
+            <AlertDialog>
+              <AlertDialogTrigger render={<Button variant="destructive" size="sm" />}>
+                <Trash2Icon /> Delete proofs &amp; close link
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete all {gallery.proofs.length} proofs?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    They&apos;re deleted from Cloudinary and the client&apos;s proof link stops working. The names of
+                    the {pickedFiles.length} files they picked are kept here. The edited photos and the delivery link
+                    aren&apos;t affected.
+                    {gallery.finals.length === 0 &&
+                      " You haven't uploaded any edited photos yet, so download the picks first if you still need them."}{" "}
+                    This can&apos;t be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction variant="destructive" onClick={clearProofs}>
+                    Delete proofs
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        )}
       </Step>
 
       <Step
