@@ -18,9 +18,14 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener("scroll", onChange);
 }
 
+const noSubscription = () => () => {};
+
 // Clear over the hero; the blur only kicks in once the page has scrolled.
 export default function SiteHeader() {
   const scrolled = useSyncExternalStore(subscribe, () => window.scrollY > 8, () => false);
+  // The date is read in the browser only: the header is prerendered, and Next.js
+  // won't bake today's date into it. So the hat appears just after the page loads.
+  const festive = useSyncExternalStore(noSubscription, isDecember, () => false);
 
   return (
     <header
@@ -33,7 +38,7 @@ export default function SiteHeader() {
         <Link href="/" className="relative text-xl" aria-label="B.Marvld home">
           <Logo mark />
           {/* December only: a Santa hat on the logo's top corner. */}
-          {isDecember() && <ChristmasHat className="absolute -top-2.5 left-0 w-7 -rotate-[16deg]" />}
+          {festive && <ChristmasHat className="absolute -top-2.5 left-0 w-7 -rotate-[16deg]" />}
         </Link>
         <nav className="flex items-center gap-6 text-xs tracking-[0.2em] uppercase">
           {links.map((l) => (
