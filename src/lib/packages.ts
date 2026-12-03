@@ -1,9 +1,9 @@
 import { ObjectId } from "mongodb";
 import { getDb } from "./mongodb";
-import { defaultPackages, type Package } from "@/data/packages";
+import { defaultPackages, discountedPrice, discountRunning, type Package, type PackageDetails } from "@/data/packages";
 import type { PackageInput } from "./schemas";
 
-type PackageDoc = Omit<Package, "id"> & { order: number; createdAt: Date; updatedAt: Date };
+type PackageDoc = PackageDetails & { order: number; createdAt: Date; updatedAt: Date };
 
 let seeded = false;
 
@@ -22,15 +22,23 @@ async function packagesCollection() {
   return collection;
 }
 
-const toPackage = ({ _id, name, price, depositPercent, duration, features, active }: PackageDoc & { _id: ObjectId }): Package => ({
-  id: _id.toString(),
-  name,
-  price,
-  depositPercent,
-  duration,
-  features,
-  active,
-});
+// Priced as of today: while a discount runs, `price` is the discounted one.
+const toPackage = (doc: PackageDoc & { _id: ObjectId }): Package => {
+  const discountPercent = doc.discountPercent ?? null;
+  const discountEndsOn = doc.discountEndsOn ?? null;
+  return {
+    id: doc._id.toString(),
+    name: doc.name,
+    price: discountPercent && discountRunning(doc) ? discountedPrice(doc.price, discountPercent) : doc.price,
+    fullPrice: doc.price,
+    discountPercent,
+    discountEndsOn,
+    depositPercent: doc.depositPercent,
+    duration: doc.duration,
+    features: doc.features,
+    active: doc.active,
+  };
+};
 
 // Everything, for the admin page; the site only shows active packages.
 export async function listPackages({ activeOnly }: { activeOnly: boolean }) {

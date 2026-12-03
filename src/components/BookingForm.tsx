@@ -12,7 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { depositFor, formatCedis, type Package } from "@/data/packages";
+import { depositFor, formatCedis, onSale, type Package } from "@/data/packages";
 import { ApiError, applyFieldErrors, sendJson } from "@/lib/forms";
 import { bookingSchema } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
@@ -188,13 +188,20 @@ export default function BookingForm({ packages }: { packages: Package[] }) {
                       onClick={() => field.onChange(p.id)}
                       className={cn(
                         "h-full w-full border p-4 pb-14 text-left transition",
+                        onSale(p) && "pr-20", // room for the "% off" tag
                         p.id === field.value ? "border-gold bg-gold/10" : "border-cream/20 hover:border-cream/50"
                       )}
                     >
                       <span className="block font-display text-lg">{p.name}</span>
                       <span className="text-sm text-cream-dim">
-                        {formatCedis(p.price)} · {p.duration}
+                        {onSale(p) && <s className="mr-1.5">{formatCedis(p.fullPrice)}</s>}
+                        <span className={cn(onSale(p) && "text-gold")}>{formatCedis(p.price)}</span> · {p.duration}
                       </span>
+                      {onSale(p) && (
+                        <span className="absolute top-3 right-3 bg-gold px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-ink uppercase">
+                          {p.discountPercent}% off
+                        </span>
+                      )}
                     </button>
                     {/* Up to this package's card in the Packages section, which lights up as the one in view. */}
                     <a
@@ -350,8 +357,17 @@ export default function BookingForm({ packages }: { packages: Package[] }) {
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-cream-dim">Session total</dt>
-                  <dd>{formatCedis(pkg.price)}</dd>
+                  <dd>
+                    {onSale(pkg) && <s className="mr-2 text-cream-dim">{formatCedis(pkg.fullPrice)}</s>}
+                    {formatCedis(pkg.price)}
+                  </dd>
                 </div>
+                {onSale(pkg) && (
+                  <div className="flex justify-between text-gold">
+                    <dt>{pkg.discountPercent}% off</dt>
+                    <dd>−{formatCedis(pkg.fullPrice - pkg.price)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between text-base font-semibold">
                   <dt>Deposit due now ({pkg.depositPercent}%)</dt>
                   <dd className="text-gold">{formatCedis(depositFor(pkg))}</dd>

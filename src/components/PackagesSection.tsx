@@ -1,8 +1,11 @@
 import { connection } from "next/server";
 import { cache } from "react";
 import BookingForm from "./BookingForm";
+import ChristmasHat, { isDecember } from "./ChristmasHat";
+import { cn } from "@/lib/utils";
 import PickPackageButton from "./PickPackageButton";
-import { formatCedis } from "@/data/packages";
+import { formatCedis, onSale } from "@/data/packages";
+import { formatDate } from "@/lib/formatDate";
 import { listPackages } from "@/lib/packages";
 
 // One database read per request, shared by the packages grid and the booking
@@ -22,19 +25,35 @@ export async function PackagesGrid() {
     return <p className="text-center text-cream-dim">New packages are on the way. Check back soon.</p>;
   }
 
+  const festive = isDecember(); // read per visit, so the hats come on (and off) by themselves
+
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-4", festive && "gap-y-10 pt-6")}>
         {packages.map((p) => (
           // "View details" in the booking form links here: the card in view gets a gold border.
           <div
             key={p.id}
             id={`package-${p.id}`}
-            className="flex scroll-mt-28 flex-col border border-cream/15 bg-ink/70 p-6 backdrop-blur-sm transition hover:border-cream/40 target:border-gold target:bg-gold/5 target:shadow-[0_0_0_1px_var(--color-gold)]"
+            className="relative flex scroll-mt-28 flex-col border border-cream/15 bg-ink/70 p-6 backdrop-blur-sm transition hover:border-cream/40 target:border-gold target:bg-gold/5 target:shadow-[0_0_0_1px_var(--color-gold)]"
           >
+            {festive && <ChristmasHat className="absolute -top-7 -left-4 w-16 -rotate-[18deg]" />}
             <h3 className="font-display text-2xl">{p.name}</h3>
             <p className="mt-1 text-xs tracking-[0.2em] text-cream-dim uppercase">{p.duration}</p>
-            <p className="mt-6 font-display text-3xl text-gold">{formatCedis(p.price)}</p>
+            {onSale(p) ? (
+              <div className="mt-6">
+                <p className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="bg-gold px-2 py-0.5 text-xs font-semibold tracking-wider text-ink uppercase">
+                    {p.discountPercent}% off
+                  </span>
+                  <s className="text-cream-dim">{formatCedis(p.fullPrice)}</s>
+                </p>
+                <p className="mt-1 font-display text-3xl text-gold">{formatCedis(p.price)}</p>
+                {p.discountEndsOn && <p className="mt-1 text-xs text-gold/80">Offer ends {formatDate(p.discountEndsOn)}</p>}
+              </div>
+            ) : (
+              <p className="mt-6 font-display text-3xl text-gold">{formatCedis(p.price)}</p>
+            )}
             <p className="mt-1 text-xs text-cream-dim">{p.depositPercent}% deposit to book</p>
             <ul className="mt-6 flex-1 space-y-2 text-sm text-cream-dim">
               {p.features.map((f) => (

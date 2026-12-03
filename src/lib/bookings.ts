@@ -7,7 +7,7 @@ import { bookDate, holdDate, releaseBookingDate, releaseHold } from "./dateLocks
 import { notifyBookingClash, notifyBookingConfirmed } from "./sms";
 import { emailBookingClash, emailBookingConfirmed } from "./mailer";
 import { findActivePackage, findPackage } from "./packages";
-import { depositFor } from "@/data/packages";
+import { depositFor, onSale } from "@/data/packages";
 import type { BookingInput, ManualBookingInput } from "./schemas";
 
 // needs_refund: the deposit was paid, but the date was taken by someone else
@@ -17,7 +17,8 @@ export type BookingStatus = "pending" | "deposit_paid" | "failed" | "needs_refun
 export type Booking = BookingInput & {
   reference: string;
   packageName: string;
-  price: number; // GHS
+  price: number; // GHS, after any discount
+  fullPrice?: number; // GHS before the discount; only set when the package was discounted
   depositPercent: number;
   deposit: number; // GHS paid so far: the Paystack deposit, or what the admin recorded
   status: BookingStatus;
@@ -60,6 +61,7 @@ export async function createBooking(input: BookingInput): Promise<CreateBookingR
     reference,
     packageName: pkg.name,
     price: pkg.price,
+    ...(onSale(pkg) && { fullPrice: pkg.fullPrice }),
     depositPercent: pkg.depositPercent,
     deposit: depositFor(pkg),
     status: "pending",
@@ -93,6 +95,7 @@ export async function createManualBooking(input: ManualBookingInput, recordedBy:
     reference,
     packageName: pkg.name,
     price: pkg.price,
+    ...(onSale(pkg) && { fullPrice: pkg.fullPrice }),
     depositPercent: Math.round((amountPaid / pkg.price) * 100),
     deposit: amountPaid,
     status: "deposit_paid",

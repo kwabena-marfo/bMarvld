@@ -1,16 +1,46 @@
 // Packages live in MongoDB and are managed from /admin/packages. These are
 // only the starting set, inserted the first time the collection is empty.
-export type Package = {
-  id: string;
+// A package as stored and edited in admin; `price` here is the full price.
+export type PackageDetails = {
   name: string;
   price: number; // GHS
   depositPercent: number; // 1–100: share of the price paid upfront to book
   duration: string;
   features: string[];
   active: boolean; // shown on the site and bookable
+  discountPercent?: number | null; // e.g. 10 for 10% off; null for no discount
+  discountEndsOn?: string | null; // last day of the discount ("YYYY-MM-DD"); null: runs until removed
 };
 
-export const defaultPackages: Omit<Package, "id">[] = [
+// A package as the site and bookings see it: `price` is what's charged today,
+// with any running discount taken off; `fullPrice` is the price before it.
+export type Package = Omit<PackageDetails, "discountPercent" | "discountEndsOn"> & {
+  id: string;
+  fullPrice: number;
+  discountPercent: number | null;
+  discountEndsOn: string | null;
+};
+
+// Ghana is on UTC all year, so UTC's date is the date in Accra.
+export const todayInGhana = () => new Date().toISOString().slice(0, 10);
+
+/** A discount runs from when it's set until the end of its last day (if it has one). */
+export function discountRunning(
+  d: Pick<PackageDetails, "discountPercent" | "discountEndsOn">,
+  today = todayInGhana()
+) {
+  return !!d.discountPercent && (!d.discountEndsOn || today <= d.discountEndsOn);
+}
+
+/** The price with the discount taken off, to the nearest cedi. */
+export function discountedPrice(fullPrice: number, percent: number) {
+  return Math.round((fullPrice * (100 - percent)) / 100);
+}
+
+/** True while the package is cheaper than usual. */
+export const onSale = (pkg: Pick<Package, "price" | "fullPrice">) => pkg.price < pkg.fullPrice;
+
+export const defaultPackages: PackageDetails[] = [
   {
     name: "Portrait",
     price: 800,

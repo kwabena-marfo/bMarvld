@@ -31,6 +31,7 @@ type Booking = {
   phone: string;
   packageName: string;
   price: number;
+  fullPrice?: number; // set when it was booked at a discount
   depositPercent?: number; // missing on bookings made before deposits were per package
   deposit: number;
   date: string;
@@ -155,8 +156,8 @@ export default function BookingsPage() {
               <p className="text-cream-dim">
                 {b.source === "manual"
                   ? `${formatCedis(b.deposit)} of ${formatCedis(b.price)} paid by ${b.payment?.channel ?? "hand"}`
-                  : `${formatCedis(b.deposit)} deposit${b.depositPercent ? ` (${b.depositPercent}%)` : ""} of ${formatCedis(b.price)}`}{" "}
-                · {b.reference}
+                  : `${formatCedis(b.deposit)} deposit${b.depositPercent ? ` (${b.depositPercent}%)` : ""} of ${formatCedis(b.price)}`}
+                {b.fullPrice && b.fullPrice > b.price && ` (discounted from ${formatCedis(b.fullPrice)})`} · {b.reference}
               </p>
               {b.source === "manual" && (
                 <p className="text-xs text-cream-dim">

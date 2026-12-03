@@ -25,7 +25,16 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { depositFor, formatCedis, type Package } from "@/data/packages";
+import {
+  depositFor,
+  discountedPrice,
+  discountRunning,
+  formatCedis,
+  onSale,
+  todayInGhana,
+  type Package,
+} from "@/data/packages";
+import { formatDate } from "@/lib/formatDate";
 import { adminFetch } from "@/lib/admin-api";
 import { ApiError, applyFieldErrors, sendJson } from "@/lib/forms";
 import { matchesSearch, paginate } from "@/lib/listQuery";
@@ -53,6 +62,8 @@ const emptyPackage: FormValues = {
   duration: "",
   featuresText: "",
   active: true,
+  discountPercent: null,
+  discountEndsOn: null,
 };
 
 export default function PackagesAdmin() {
@@ -163,12 +174,23 @@ export default function PackagesAdmin() {
                   {!p.active && <Badge variant="outline">Hidden</Badge>}
                 </div>
                 <p className="mt-1 text-sm">
+                  {onSale(p) && <s className="mr-1.5 text-cream-dim">{formatCedis(p.fullPrice)}</s>}
                   <span className="text-gold">{formatCedis(p.price)}</span>
                   <span className="text-cream-dim">
                     {" "}
                     · {p.depositPercent}% deposit ({formatCedis(depositFor(p))}) · {p.duration}
                   </span>
                 </p>
+                {p.discountPercent && (
+                  <p className={cn("mt-1 text-xs", onSale(p) ? "text-gold" : "text-cream-dim")}>
+                    {p.discountPercent}% off
+                    {onSale(p)
+                      ? p.discountEndsOn
+                        ? ` until ${formatDate(p.discountEndsOn)}`
+                        : ", no end date"
+                      : ` ended ${formatDate(p.discountEndsOn!)}. Full price again`}
+                  </p>
+                )}
                 {p.features.length > 0 && <p className="mt-1 text-sm text-cream-dim">{p.features.join(" · ")}</p>}
               </div>
 
@@ -248,20 +270,28 @@ function PackageForm({ pkg, onSaved }: { pkg: Package | null; onSaved: (pkg: Pac
     defaultValues: pkg
       ? {
           name: pkg.name,
-          price: pkg.price,
+          price: pkg.fullPrice, // the form edits the full price; a discount comes off it
           depositPercent: pkg.depositPercent,
           duration: pkg.duration,
           featuresText: pkg.features.join("\n"),
           active: pkg.active,
+          discountPercent: pkg.discountPercent,
+          discountEndsOn: pkg.discountEndsOn,
         }
       : emptyPackage,
   });
 
-  const [price, depositPercent] = useWatch({ control: form.control, name: ["price", "depositPercent"] });
+  const [price, depositPercent, discountPercent, discountEndsOn] = useWatch({
+    control: form.control,
+    name: ["price", "depositPercent", "discountPercent", "discountEndsOn"],
+  });
+  const validPrice = Number.isFinite(price) && price > 0;
+  const validDiscount = !!discountPercent && Number.isInteger(discountPercent) && discountPercent >= 1 && discountPercent <= 90;
+  const discountLive = validDiscount && discountRunning({ discountPercent, discountEndsOn });
+  // What the client is charged today, which the deposit is taken from.
+  const chargedPrice = validPrice && discountLive ? discountedPrice(price, discountPercent) : price;
   const preview =
-    Number.isFinite(price) && Number.isFinite(depositPercent) && price > 0
-      ? depositFor({ price, depositPercent })
-      : null;
+    validPrice && Number.isFinite(depositPercent) ? depositFor({ price: chargedPrice, depositPercent }) : null;
 
   async function onSubmit(values: FormValues) {
     try {
@@ -358,6 +388,67 @@ function PackageForm({ pkg, onSaved }: { pkg: Package | null; onSaved: (pkg: Pac
               </Field>
             )}
           />
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Controller
+            name="discountPercent"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="pkg-discount">Discount (%)</FieldLabel>
+                <Input
+                  id="pkg-discount"
+                  name={field.name}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={90}
+                  step={1}
+                  placeholder="None"
+                  value={field.value === null || Number.isNaN(field.value) ? "" : String(field.value)}
+                  onChange={(e) => field.onChange(e.target.value === "" ? null : e.target.valueAsNumber)}
+                  aria-invalid={fieldState.invalid}
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+          <Controller
+            name="discountEndsOn"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="pkg-discount-ends">Discount ends (optional)</FieldLabel>
+                <Input
+                  id="pkg-discount-ends"
+                  name={field.name}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  type="date"
+                  min={todayInGhana()}
+                  value={field.value ?? ""}
+                  onChange={(e) => field.onChange(e.target.value || null)}
+                  disabled={!discountPercent}
+                  aria-invalid={fieldState.invalid}
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+          <FieldDescription className="sm:col-span-2">
+            {!validDiscount
+              ? "Leave the discount empty for no offer. Add an end date and the price goes back to normal after that day."
+              : !validPrice
+                ? "Enter the price to see the discounted one."
+                : discountLive
+                  ? `Clients pay ${formatCedis(chargedPrice)} instead of ${formatCedis(price)}${
+                      discountEndsOn ? `, until the end of ${formatDate(discountEndsOn)}` : ", until you remove the discount"
+                    }.`
+                  : `This discount ended on ${formatDate(discountEndsOn!)}, so clients pay the full ${formatCedis(price)}. Clear it or pick a later date.`}
+          </FieldDescription>
         </div>
 
         <Controller

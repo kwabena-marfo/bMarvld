@@ -49,6 +49,14 @@ export const packageSchema = z.object({
   duration: z.string().trim().min(1, "e.g. 1 hour, Full day").max(40),
   features: z.array(z.string().trim().min(1).max(80)).max(12, "Up to 12 items"),
   active: z.boolean(),
+  // Optional: a percentage off the price, and the last day it runs (none: until it's removed).
+  discountPercent: z
+    .number("Enter a discount %")
+    .int("Use a whole number")
+    .min(1, "At least 1%")
+    .max(90, "At most 90%")
+    .nullable(),
+  discountEndsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date").nullable(),
 });
 
 export type PackageInput = z.output<typeof packageSchema>;
