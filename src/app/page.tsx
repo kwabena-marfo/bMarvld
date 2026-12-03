@@ -152,7 +152,8 @@ export default function Home() {
                 the time they happened.
               </p>
               <p className="mt-4 leading-relaxed">
-                Here at B.MARVLD, we make photos feel like stories you want to read again and again.
+                Here at B.MARVLD, we make photos feel like stories you want to read again and again since you will be
+                marveled.
               </p>
               <a
                 href="#book"

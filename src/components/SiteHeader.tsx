@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import ChristmasHat, { isDecember } from "./ChristmasHat";
 import Logo from "./Logo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -29,8 +30,10 @@ export default function SiteHeader() {
       )}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="text-xl" aria-label="B.Marvld home">
+        <Link href="/" className="relative text-xl" aria-label="B.Marvld home">
           <Logo mark />
+          {/* December only: a Santa hat on the logo's top corner. */}
+          {isDecember() && <ChristmasHat className="absolute -top-2.5 left-0 w-7 -rotate-[16deg]" />}
         </Link>
         <nav className="flex items-center gap-6 text-xs tracking-[0.2em] uppercase">
           {links.map((l) => (
