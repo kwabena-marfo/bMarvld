@@ -10,7 +10,9 @@ import { BookingSection, PackagesGrid, SectionSkeleton } from "@/components/Pack
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { buttonVariants } from "@/components/ui/button";
+import Snowfall from "@/components/Snowfall";
 import { heroLeft, heroRight } from "@/data/gallery";
+import { phone, social } from "@/data/social";
 import { SITE_URL } from "@/lib/siteUrl";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +32,8 @@ const businessJsonLd = {
   founder: { "@type": "Person", name: "Bright Marvl", jobTitle: "Photographer" },
   address: { "@type": "PostalAddress", addressLocality: "Accra", addressCountry: "GH" },
   areaServed: { "@type": "Country", name: "Ghana" },
-  sameAs: ["https://instagram.com/b.marvld"],
+  telephone: phone,
+  sameAs: [social.instagram, social.tiktok],
 };
 
 export default function Home() {
@@ -41,6 +44,7 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(businessJsonLd).replace(/</g, "\\u003c") }}
       />
       <SiteHeader />
+      <Snowfall />
       <main className="flex-1">
         {/* Hero */}
         <section className="relative flex min-h-svh items-center justify-center overflow-hidden px-4">

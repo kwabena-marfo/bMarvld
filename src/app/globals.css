@@ -198,3 +198,22 @@ body {
     animation: none;
   }
 }
+
+/* December snow (Snowfall.tsx): each flake falls the height of the screen,
+   drifting sideways by its own --drift. A faint shadow keeps it visible on the
+   cream sections too. */
+.snowflake {
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.35));
+  will-change: transform;
+}
+@keyframes snowfall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--drift), calc(100vh + 2rem), 0);
+  }
+}

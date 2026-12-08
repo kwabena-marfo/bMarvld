@@ -13,6 +13,7 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { depositFor, formatCedis, onSale, type Package } from "@/data/packages";
+import { social } from "@/data/social";
 import { ApiError, applyFieldErrors, sendJson } from "@/lib/forms";
 import { bookingSchema } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
@@ -160,7 +161,11 @@ export default function BookingForm({ packages }: { packages: Package[] }) {
   if (!packages.length) {
     return (
       <p className="text-center text-cream-dim">
-        Bookings are closed for now. Check back soon or reach out on Instagram.
+        Bookings are closed for now. Check back soon or{" "}
+        <a href={social.whatsapp} target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">
+          message us on WhatsApp
+        </a>
+        .
       </p>
     );
   }

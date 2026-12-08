@@ -1,10 +1,12 @@
 import Link from "next/link";
 import Logo from "./Logo";
+import Snowfall from "./Snowfall";
 
 // The frame around a client's private gallery pages (/proofs/…, /photos/…).
 export default function ClientGalleryShell({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-svh px-4 py-10 sm:px-6">
+      <Snowfall />
       <div className="mx-auto max-w-6xl">
         <Link href="/" className="mb-10 block text-center text-2xl">
           <Logo />
