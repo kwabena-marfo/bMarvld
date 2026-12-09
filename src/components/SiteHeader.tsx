@@ -35,7 +35,8 @@ export default function SiteHeader() {
       )}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="relative text-xl" aria-label="B.Marvld home">
+        {/* In December the logo sits a little lower, so its hat clears the top of the screen. */}
+        <Link href="/" className={cn("relative text-xl", festive && "translate-y-1.5")} aria-label="B.Marvld home">
           <Logo mark />
           {/* December only: a Santa hat on the logo's top corner. */}
           {festive && <ChristmasHat className="absolute -top-2.5 left-0 w-7 -rotate-[16deg]" />}
