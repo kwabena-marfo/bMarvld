@@ -34,6 +34,7 @@ export default function FeaturedGallery({ photos }: { photos: Featured[] }) {
             width={p.width}
             height={p.height}
             label={`View client favourite ${i + 1}`}
+            alt="Client photoshoot by B.Marvld, photographer in Accra, Ghana"
             onOpen={() => setOpen(i)}
           />
         ))}

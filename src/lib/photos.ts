@@ -17,13 +17,29 @@ async function photosCollection() {
   return db.collection<PhotoDoc>("photos");
 }
 
+// Photos uploaded without a description get a stand-in like "Portraits by B.Marvld".
+// Search engines read alt text, so those get a fuller line saying what and where.
+const describe: Record<Shot["category"], string> = {
+  Portraits: "Studio portrait",
+  Fashion: "Fashion photoshoot",
+  Kids: "Children's photoshoot",
+  Graduation: "Graduation photoshoot",
+  Branding: "Personal branding photoshoot",
+};
+
+function altText(d: PhotoDoc) {
+  const alt = d.alt?.trim();
+  if (alt && alt !== `${d.category} by B.Marvld`) return alt;
+  return `${describe[d.category] ?? "Photoshoot"} by B.Marvld, photographer in Accra, Ghana`;
+}
+
 export async function listPhotos(): Promise<Shot[]> {
   const photos = await photosCollection();
   const docs = await photos.find().sort({ createdAt: -1 }).toArray();
   return docs.map((d) => ({
     id: d._id.toString(),
     src: d.url,
-    alt: d.alt,
+    alt: altText(d),
     category: d.category,
     width: d.width,
     height: d.height,

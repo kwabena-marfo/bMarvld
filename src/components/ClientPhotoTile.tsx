@@ -12,6 +12,7 @@ export default function ClientPhotoTile({
   width,
   height,
   label,
+  alt = "",
   onOpen,
   className,
   children,
@@ -20,6 +21,7 @@ export default function ClientPhotoTile({
   width: number;
   height: number;
   label: string;
+  alt?: string;
   onOpen: () => void;
   className?: string;
   children?: React.ReactNode;
@@ -31,7 +33,7 @@ export default function ClientPhotoTile({
       <button onClick={onOpen} aria-label={label} className="block w-full">
         <Image
           src={src}
-          alt=""
+          alt={alt}
           width={width}
           height={height}
           unoptimized

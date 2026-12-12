@@ -7,6 +7,7 @@ import PickPackageButton from "./PickPackageButton";
 import { formatCedis, onSale } from "@/data/packages";
 import { formatDate } from "@/lib/formatDate";
 import { listPackages } from "@/lib/packages";
+import { SITE_URL } from "@/lib/siteUrl";
 
 // One database read per request, shared by the packages grid and the booking
 // form. Read fresh each visit so price changes from /admin/packages show at once.
@@ -27,8 +28,37 @@ export async function PackagesGrid() {
 
   const festive = isDecember(); // read per visit, so the hats come on (and off) by themselves
 
+  // The packages and today's prices in a form search engines read, tied to the
+  // business described on the home page.
+  const catalogJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "OfferCatalog",
+    name: "B.Marvld photography packages",
+    url: `${SITE_URL}/#packages`,
+    provider: { "@id": `${SITE_URL}/#business` },
+    itemListElement: packages.map((p) => ({
+      "@type": "Offer",
+      price: p.price,
+      priceCurrency: "GHS",
+      availability: "https://schema.org/InStock",
+      url: `${SITE_URL}/#package-${p.id}`,
+      ...(onSale(p) && p.discountEndsOn ? { priceValidUntil: p.discountEndsOn } : {}),
+      itemOffered: {
+        "@type": "Service",
+        name: `${p.name} photoshoot`,
+        description: [p.duration, ...p.features].join(". "),
+        serviceType: "Photography",
+        areaServed: { "@type": "City", name: "Accra" },
+      },
+    })),
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogJsonLd).replace(/</g, "\\u003c") }}
+      />
       <div className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-4", festive && "gap-y-10 pt-6")}>
         {packages.map((p) => (
           // "View details" in the booking form links here: the card in view gets a gold border.

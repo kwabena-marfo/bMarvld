@@ -32,6 +32,7 @@ const businessJsonLd = {
   founder: { "@type": "Person", name: "Bright Marvl", jobTitle: "Photographer" },
   address: { "@type": "PostalAddress", addressLocality: "Accra", addressCountry: "GH" },
   areaServed: { "@type": "Country", name: "Ghana" },
+  currenciesAccepted: "GHS",
   telephone: phone,
   sameAs: [social.instagram, social.tiktok],
 };
@@ -53,9 +54,9 @@ export default function Home() {
           <div className="absolute inset-y-0 left-0 w-1/2 mask-[linear-gradient(to_right,black_35%,transparent)] md:w-[46%]">
             <Image
               src={heroLeft.src}
-              alt=""
+              alt={heroLeft.alt}
               fill
-              priority
+              preload
               sizes="(min-width: 768px) 46vw, 50vw"
               className="object-cover object-[60%_0%] md:object-[center_0%]"
             />
@@ -66,9 +67,9 @@ export default function Home() {
           <div className="absolute inset-y-0 right-0 w-1/2 mask-[linear-gradient(to_left,black_50%,transparent)] md:w-[46%] md:mask-[linear-gradient(to_left,black_35%,transparent)]">
             <Image
               src={heroRight.src}
-              alt=""
+              alt={heroRight.alt}
               fill
-              priority
+              preload
               sizes="(min-width: 768px) 46vw, 50vw"
               className="object-cover object-[35%_0%] md:object-[center_0%]"
             />
@@ -84,8 +85,10 @@ export default function Home() {
             <Aperture className="size-[min(70vw,36svh,28rem)] animate-[spin_120s_linear_infinite] text-gold opacity-20 motion-reduce:animate-none" />
             <div className="viewfinder relative mt-6 px-8 py-8 text-cream/80 sm:px-14 sm:py-10">
               <span className="absolute top-5 right-5 size-2.5 rounded-full bg-gold" aria-hidden />
+              {/* The logo is the heading; the hidden words tell search engines what B.Marvld is. */}
               <h1 className="text-cream">
-                <Logo tagline className="text-3xl sm:text-5xl md:text-6xl" />
+                <Logo tagline fetchPriority="high" className="text-3xl sm:text-5xl md:text-6xl" />
+                <span className="sr-only"> Photography, photographer in Accra, Ghana</span>
               </h1>
               <p className="mt-5 font-display text-lg text-gold italic sm:text-xl">
                 Pictures that drool poetry <span aria-hidden>🤤</span>
